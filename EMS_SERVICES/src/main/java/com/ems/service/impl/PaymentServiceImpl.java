@@ -39,6 +39,7 @@ import com.ems.repository.PaymentRepository;
 import com.ems.repository.UserRepository;
 import com.ems.service.AuditService;
 import com.ems.service.ExamAttemptPolicyService;
+import com.ems.service.ExamFeePolicyService;
 import com.ems.service.PaymentReceiptContent;
 import com.ems.service.PaymentReceiptPdfGeneratorService;
 import com.ems.service.PaymentReceiptPdfGeneratorService.PaymentReceiptData;
@@ -55,10 +56,6 @@ import lombok.extern.slf4j.Slf4j;
 @Transactional
 public class PaymentServiceImpl implements PaymentService {
 
-	private static final BigDecimal L1_FEE = BigDecimal.valueOf(999);
-	private static final BigDecimal L2_FEE = BigDecimal.valueOf(1999);
-	private static final BigDecimal L3_FEE = BigDecimal.valueOf(2499);
-
 	private final PaymentRepository paymentRepository;
 	private final CertificationApplicationRepository certificationApplicationRepository;
 	private final UserRepository userRepository;
@@ -66,6 +63,7 @@ public class PaymentServiceImpl implements PaymentService {
 	private final Map<PaymentProvider, PaymentProviderStrategy> providerStrategies;
 	private final AuditService auditService;
 	private final ExamAttemptPolicyService examAttemptPolicyService;
+	private final ExamFeePolicyService examFeePolicyService;
 
 	public PaymentServiceImpl(
 			PaymentRepository paymentRepository,
@@ -74,7 +72,8 @@ public class PaymentServiceImpl implements PaymentService {
 			PaymentReceiptPdfGeneratorService receiptPdfGeneratorService,
 			List<PaymentProviderStrategy> providerStrategies,
 			AuditService auditService,
-			ExamAttemptPolicyService examAttemptPolicyService) {
+			ExamAttemptPolicyService examAttemptPolicyService,
+			ExamFeePolicyService examFeePolicyService) {
 		this.paymentRepository = paymentRepository;
 		this.certificationApplicationRepository = certificationApplicationRepository;
 		this.userRepository = userRepository;
@@ -83,6 +82,7 @@ public class PaymentServiceImpl implements PaymentService {
 				.collect(Collectors.toMap(PaymentProviderStrategy::provider, Function.identity()));
 		this.auditService = auditService;
 		this.examAttemptPolicyService = examAttemptPolicyService;
+		this.examFeePolicyService = examFeePolicyService;
 	}
 
 	@Override
@@ -113,7 +113,10 @@ public class PaymentServiceImpl implements PaymentService {
 				.user(application.getUser())
 				.exam(application.getExam())
 				.certificationApplication(application)
-				.amount(resolveAmountByLevel(application.getCertificationLevel()))
+				// Fixed on the row now, from the level's fee and any offer running at
+				// this moment: an offer ending or a fee change after this point must
+				// not alter what this order bills.
+				.amount(examFeePolicyService.currentFee(application.getCertificationLevel()).amount())
 				.currency(request.currency().trim().toUpperCase(Locale.ROOT))
 				.provider(provider.name())
 				// Fixed now, from the keys this checkout is about to use: nothing
@@ -549,14 +552,6 @@ public class PaymentServiceImpl implements PaymentService {
 		} catch (IllegalArgumentException ex) {
 			throw new BusinessException("Unsupported payment provider: " + rawProvider, HttpStatus.BAD_REQUEST);
 		}
-	}
-
-	private BigDecimal resolveAmountByLevel(CertificationLevel level) {
-		return switch (level) {
-			case L1 -> L1_FEE;
-			case L2 -> L2_FEE;
-			case L3 -> L3_FEE;
-		};
 	}
 
 	private User findUser(String email) {

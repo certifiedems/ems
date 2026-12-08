@@ -106,6 +106,13 @@ export const adminAPI = {
 
 	updateAttemptPolicy: (level, data) => apiClient.put(`/admin/attempt-policies/${level}`, data),
 
+	// ----- Exam fees (/api/admin/fee-policies) -----
+	// The regular fee and any offer price, per certification level. A save sends
+	// back the `version` it loaded; a 409 means another admin saved first.
+	getFeePolicies: () => apiClient.get('/admin/fee-policies'),
+
+	updateFeePolicy: (level, data) => apiClient.put(`/admin/fee-policies/${level}`, data),
+
 	// ----- Exam management (/api/exams) -----
 	getAllExams: (params) => apiClient.get('/exams', { params }),
 

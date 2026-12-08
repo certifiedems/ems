@@ -25,6 +25,7 @@ import com.ems.dto.request.PaymentInitiationRequest;
 import com.ems.dto.request.WorkflowExamScheduleRequest;
 import com.ems.dto.response.ApiResponse;
 import com.ems.dto.response.ExamAttemptAllowanceResponse;
+import com.ems.dto.response.ExamFeeQuoteResponse;
 import com.ems.dto.response.ExamProgressResponse;
 import com.ems.dto.response.ExamSessionQuestionResponse;
 import com.ems.dto.response.ExamSlotAvailabilityResponse;
@@ -34,6 +35,7 @@ import com.ems.dto.response.PaymentResponse;
 import com.ems.dto.response.WorkflowExamOptionResponse;
 import com.ems.enums.CertificationLevel;
 import com.ems.exception.UnauthorizedException;
+import com.ems.service.ExamFeePolicyService;
 import com.ems.service.ExamWorkflowService;
 import com.ems.util.CorrelationIdUtil;
 
@@ -51,6 +53,7 @@ import lombok.RequiredArgsConstructor;
 public class ExamWorkflowController {
 
     private final ExamWorkflowService examWorkflowService;
+    private final ExamFeePolicyService examFeePolicyService;
 
     @GetMapping("/options/{level}")
     @Operation(summary = "Get exam workflow options for a certification level")
@@ -74,6 +77,20 @@ public class ExamWorkflowController {
         requireUser(authentication);
         return ok("Exam attempt allowance fetched successfully",
                 examWorkflowService.getAttemptAllowance(level));
+    }
+
+    /**
+     * What a payment opened now costs at a level, including any running offer.
+     * Shown on the payment screen; the charge itself is decided again, the same
+     * way, when the payment is opened.
+     */
+    @GetMapping("/fee/{level}")
+    @Operation(summary = "Get the current exam fee at a certification level, including any running offer")
+    public ResponseEntity<ApiResponse<ExamFeeQuoteResponse>> getFee(
+            Authentication authentication,
+            @PathVariable CertificationLevel level) {
+        requireUser(authentication);
+        return ok("Exam fee fetched successfully", examFeePolicyService.currentFee(level));
     }
 
     @PostMapping("/applications")

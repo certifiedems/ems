@@ -24,6 +24,7 @@ import org.mockito.quality.Strictness;
 
 import com.ems.dto.request.PaymentInitiationRequest;
 import com.ems.dto.request.PaymentRefundRequest;
+import com.ems.dto.response.ExamFeeQuoteResponse;
 import com.ems.entity.CertificationApplication;
 import com.ems.entity.Exam;
 import com.ems.entity.Payment;
@@ -39,6 +40,7 @@ import com.ems.repository.PaymentRepository;
 import com.ems.repository.UserRepository;
 import com.ems.service.AuditService;
 import com.ems.service.ExamAttemptPolicyService;
+import com.ems.service.ExamFeePolicyService;
 import com.ems.service.PaymentReceiptPdfGeneratorService;
 import com.ems.service.payment.PaymentInstrument;
 import com.ems.service.payment.PaymentProviderResult;
@@ -79,6 +81,9 @@ class PaymentServiceImplTest {
     @Mock
     private ExamAttemptPolicyService examAttemptPolicyService;
 
+    @Mock
+    private ExamFeePolicyService examFeePolicyService;
+
     private PaymentServiceImpl service;
     private User user;
     private CertificationApplication application;
@@ -113,7 +118,28 @@ class PaymentServiceImplTest {
                 .build();
 
         service = new PaymentServiceImpl(paymentRepository, certificationApplicationRepository, userRepository,
-                receiptPdfGeneratorService, List.of(razorpay), auditService, examAttemptPolicyService);
+                receiptPdfGeneratorService, List.of(razorpay), auditService, examAttemptPolicyService,
+                examFeePolicyService);
+        when(examFeePolicyService.currentFee(CertificationLevel.L1)).thenReturn(new ExamFeeQuoteResponse(
+                CertificationLevel.L1, new BigDecimal("999.00"), new BigDecimal("999.00"), "INR", false, null, null));
+    }
+
+    @Test
+    @DisplayName("a payment is billed the fee quoted at the moment it is opened, offer included")
+    void initiateBillsCurrentFee() {
+        when(examFeePolicyService.currentFee(CertificationLevel.L1)).thenReturn(new ExamFeeQuoteResponse(
+                CertificationLevel.L1, new BigDecimal("749.00"), new BigDecimal("999.00"), "INR", true,
+                "Launch offer", null));
+        when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user));
+        when(certificationApplicationRepository.findByIdAndUser(100L, user)).thenReturn(Optional.of(application));
+        when(razorpay.initiate(any(Payment.class))).thenReturn(
+                new PaymentProviderResult(PaymentStatus.PENDING, ORDER_ID, null, null, ORDER_ID, "rzp_test_key"));
+
+        service.initiatePayment(EMAIL, 100L, new PaymentInitiationRequest("RAZORPAY", "INR"));
+
+        ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
+        verify(paymentRepository, atLeastOnce()).save(saved.capture());
+        assertThat(saved.getValue().getAmount()).isEqualByComparingTo("749.00");
     }
 
     @Test

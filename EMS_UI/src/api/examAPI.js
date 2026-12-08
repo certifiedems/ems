@@ -6,6 +6,9 @@ export const examAPI = {
 	// How many attempts a payment made now covers at a level, shown before paying.
 	getAttemptAllowance: (level) => apiClient.get(`/exam-workflow/attempt-allowance/${level}`),
 
+	// What a payment opened now costs at a level, including any running offer.
+	getExamFee: (level) => apiClient.get(`/exam-workflow/fee/${level}`),
+
 	applyForExam: (data) => apiClient.post('/exam-workflow/applications', data),
 
 	initiatePayment: (applicationId, data) =>
