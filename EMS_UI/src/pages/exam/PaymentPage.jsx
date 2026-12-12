@@ -29,11 +29,8 @@ import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded'
 const PROVIDER = 'RAZORPAY'
 const PAYMENT_METHODS = ['UPI', 'Cards', 'Net banking', 'Wallets']
 
-const LEVEL_AMOUNT = {
-  L1: 999,
-  L2: 1999,
-  L3: 2499
-}
+const rupees = (value) =>
+  `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 
 const PaymentPage = () => {
   const navigate = useNavigate()
@@ -50,6 +47,12 @@ const PaymentPage = () => {
    * left unsaid rather than guessed if it cannot be loaded.
    */
   const [attemptsPerPayment, setAttemptsPerPayment] = useState(null)
+  /*
+   * The fee as the server quotes it, offer included. The admin sets it, so the
+   * page no longer carries its own price list; until it loads, or if it cannot,
+   * the amount is left to Razorpay's window rather than guessed.
+   */
+  const [feeQuote, setFeeQuote] = useState(null)
   /*
    * The fee is non-transferable and the attempt it buys can be lost to a
    * violation, so the terms are not fine print the candidate can pay past: the
@@ -83,6 +86,11 @@ const PaymentPage = () => {
               if (mounted) setAttemptsPerPayment(allowance.data.data?.attemptsPerPayment ?? null)
             })
             .catch(() => {})
+          examAPI.getExamFee(app.certificationLevel)
+            .then((fee) => {
+              if (mounted) setFeeQuote(fee.data.data ?? null)
+            })
+            .catch(() => {})
         }
         /*
          * One payment buys one application, and it stays bought until that
@@ -99,7 +107,7 @@ const PaymentPage = () => {
           return
         }
       } catch {
-        // Keep default amount fallback for payment UI if dashboard fetch fails.
+        // The page still works: the amount is confirmed in Razorpay's window.
       } finally {
         if (mounted) setChecking(false)
       }
@@ -107,7 +115,8 @@ const PaymentPage = () => {
     return () => { mounted = false }
   }, [applicationId, navigate])
 
-  const amount = LEVEL_AMOUNT[applicationLevel] || LEVEL_AMOUNT.L1
+  const amount = feeQuote?.amount ?? null
+  const offerActive = Boolean(feeQuote?.offerActive)
 
   const settle = async (payload) => {
     const res = await examAPI.completePayment(applicationId, payload)
@@ -289,10 +298,34 @@ const PaymentPage = () => {
                   <Typography color="text.secondary">Amount</Typography>
                   {/* The figure being agreed to — set in the board's mono face so
                       it reads as a number, not a sentence. */}
-                  <Typography sx={{ fontFamily: fonts.mono, fontWeight: 700, fontSize: 16 }}>
-                    ₹{amount.toLocaleString('en-IN')}
-                  </Typography>
+                  {amount != null ? (
+                    <Stack direction="row" spacing={1} alignItems="baseline">
+                      {offerActive && (
+                        <Typography
+                          sx={{ fontFamily: fonts.mono, fontSize: 13, color: tokens.muted, textDecoration: 'line-through' }}
+                        >
+                          {rupees(feeQuote.regularFee)}
+                        </Typography>
+                      )}
+                      <Typography sx={{ fontFamily: fonts.mono, fontWeight: 700, fontSize: 16 }}>
+                        {rupees(amount)}
+                      </Typography>
+                    </Stack>
+                  ) : (
+                    <Typography sx={{ fontSize: 13, color: tokens.muted }}>Shown at checkout</Typography>
+                  )}
                 </Stack>
+
+                {offerActive && (
+                  <Alert severity="success" variant="outlined" sx={{ my: 1.5 }}>
+                    {feeQuote.offerLabel || 'Offer price'}: you save {rupees(feeQuote.regularFee - amount)}
+                    {feeQuote.offerEndsAt
+                      ? ` — ends ${new Date(feeQuote.offerEndsAt).toLocaleString(undefined, {
+                        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                      })}.`
+                      : '.'}
+                  </Alert>
+                )}
 
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
                   <Typography color="text.secondary">Currency</Typography>

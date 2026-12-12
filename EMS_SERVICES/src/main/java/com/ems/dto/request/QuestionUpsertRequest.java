@@ -24,5 +24,12 @@ public record QuestionUpsertRequest(
         @NotEmpty List<@NotBlank @Size(max = 500) String> correctOptions,
         @NotNull QuestionSeverity severity,
         @NotNull @DecimalMin("0.0") BigDecimal marks,
-        @NotNull Boolean active) {
+        @NotNull Boolean active,
+        /**
+         * True to put the question in the free demo pool, false for the real
+         * exam bank. Null leaves an existing question where it is (and makes a
+         * new one a real question), so a client that predates the flag cannot
+         * move questions between pools by omission.
+         */
+        Boolean demo) {
 }

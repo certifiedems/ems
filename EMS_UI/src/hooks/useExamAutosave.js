@@ -122,6 +122,8 @@ export const clearLocalDraft = (sessionToken) => {
  * @param {object}   params.answers        `{ questionId: answer }` from the page
  * @param {object}   params.markedForReview `{ questionId: boolean }`
  * @param {number}   params.currentQuestionNumber 1-indexed position
+ * @param {function} [params.saveProgress] `(sessionToken, snapshot) => Promise`;
+ *          defaults to the real exam's autosave. The demo exam passes its own.
  * @returns {{status: string, lastSavedAt: number|null, flush: function}}
  *          `status` is one of idle | pending | saving | saved | offline | error
  */
@@ -130,9 +132,13 @@ const useExamAutosave = ({
   enabled,
   answers,
   markedForReview,
-  currentQuestionNumber
+  currentQuestionNumber,
+  saveProgress = examAPI.saveExamProgress
 }) => {
   const [status, setStatus] = useState('idle')
+  /** Read at send time so a new function identity never re-arms the timers. */
+  const saveProgressRef = useRef(saveProgress)
+  saveProgressRef.current = saveProgress
   const [lastSavedAt, setLastSavedAt] = useState(null)
 
   /** Latest draft, read by the timer rather than captured in its closure. */
@@ -179,7 +185,7 @@ const useExamAutosave = ({
     inFlightRef.current = true
     setStatus('saving')
     try {
-      await examAPI.saveExamProgress(sessionToken, snapshot)
+      await saveProgressRef.current(sessionToken, snapshot)
       savedSerializedRef.current = serialized
       setLastSavedAt(Date.now())
       setStatus('saved')

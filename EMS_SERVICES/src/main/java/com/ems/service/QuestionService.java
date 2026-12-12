@@ -24,7 +24,7 @@ public interface QuestionService {
     BulkQuestionDeleteResponse bulkDelete(List<Long> questionIds);
 
     List<QuestionResponse> search(String questionCode, CertificationLevel certificationLevel,
-            QuestionSeverity severity, Boolean active, String searchText);
+            QuestionSeverity severity, Boolean active, Boolean demo, String searchText);
 
     BulkQuestionUploadResponse bulkUpload(MultipartFile file);
 }

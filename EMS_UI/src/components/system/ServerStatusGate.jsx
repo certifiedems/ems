@@ -13,8 +13,12 @@ import { fonts, tone } from '../../styles/tokens'
  * share the prefix — `/exam/schedule/:id`, `/exam/payment/:id`,
  * `/exam/result/:id` — all carry a second segment, so this pattern excludes
  * them and they are covered by the takeover like any other page.
+ *
+ * `/demo-exam/:level` is the free demo on the same screen, protected the same
+ * way; its landing page (`/demo-exam`) and result page
+ * (`/demo-exam/result/:token`) are ordinary pages.
  */
-const LIVE_EXAM_ROUTE = /^\/exam\/[^/]+$/
+const LIVE_EXAM_ROUTE = /^\/(exam|demo-exam)\/(?!result$)[^/]+$/
 
 /**
  * Warns a candidate without destroying their attempt.

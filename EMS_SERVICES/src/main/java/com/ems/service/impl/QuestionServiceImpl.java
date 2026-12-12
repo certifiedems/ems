@@ -175,17 +175,18 @@ public class QuestionServiceImpl implements QuestionService {
 
 	@Override
 	@Transactional(readOnly = true)
-	@Cacheable(cacheNames = "questionSearch", key = "T(java.util.Objects).hash(#questionCode, #certificationLevel, #severity, #active, #searchText)")
+	@Cacheable(cacheNames = "questionSearch", key = "T(java.util.Objects).hash(#questionCode, #certificationLevel, #severity, #active, #demo, #searchText)")
 	public List<QuestionResponse> search(
 			String questionCode,
 			CertificationLevel certificationLevel,
 			QuestionSeverity severity,
 			Boolean active,
+			Boolean demo,
 			String searchText) {
 		String questionCodePattern = toLikePattern(questionCode);
 		String searchTextPattern = toLikePattern(searchText);
 
-		return questionRepository.search(questionCodePattern, certificationLevel, severity, active, searchTextPattern).stream()
+		return questionRepository.search(questionCodePattern, certificationLevel, severity, active, demo, searchTextPattern).stream()
 				.map(this::toResponse)
 				.toList();
 	}
@@ -330,7 +331,24 @@ public class QuestionServiceImpl implements QuestionService {
 				correctOptions,
 				parseEnum(QuestionSeverity.class, requiredValue(row, Column.SEVERITY), Column.SEVERITY),
 				parseMarks(row.get(Column.MARKS)),
-				true);
+				true,
+				parseDemo(row.get(Column.DEMO)));
+	}
+
+	/**
+	 * The optional demo column: yes/true/1/y puts the row in the demo pool,
+	 * no/false/0/n in the real bank. Blank (or no such column) returns null,
+	 * which leaves an existing question in whichever pool it is already in.
+	 */
+	private Boolean parseDemo(String value) {
+		if (value.isEmpty()) {
+			return null;
+		}
+		return switch (value.trim().toLowerCase(Locale.ROOT)) {
+			case "yes", "y", "true", "1", "demo" -> Boolean.TRUE;
+			case "no", "n", "false", "0", "real" -> Boolean.FALSE;
+			default -> throw new BusinessException("Invalid demo '" + value + "'; expected yes or no");
+		};
 	}
 
 	private String requiredValue(QuestionRow row, Column column) {
@@ -453,6 +471,9 @@ public class QuestionServiceImpl implements QuestionService {
 		question.setSeverity(request.severity());
 		question.setMarks(request.marks());
 		question.setActive(request.active());
+		if (request.demo() != null) {
+			question.setDemo(request.demo());
+		}
 		return question;
 	}
 
@@ -469,6 +490,7 @@ public class QuestionServiceImpl implements QuestionService {
 				question.getSeverity(),
 				question.getMarks(),
 				question.isActive(),
+				question.isDemo(),
 				question.getCreatedDate().toInstant(ZoneOffset.UTC),
 				question.getUpdatedDate() == null ? null : question.getUpdatedDate().toInstant(ZoneOffset.UTC));
 	}

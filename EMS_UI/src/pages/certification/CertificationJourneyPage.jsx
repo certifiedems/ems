@@ -10,6 +10,7 @@ import SchoolIcon from '@mui/icons-material/SchoolRounded'
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded'
 import LockIcon from '@mui/icons-material/LockRounded'
 import MenuBookIcon from '@mui/icons-material/MenuBookRounded'
+import PlayCircleIcon from '@mui/icons-material/PlayCircleOutlineRounded'
 
 const CERT_LEVELS = [
   {
@@ -185,6 +186,17 @@ const CertificationJourneyPage = () => {
                         onClick={() => navigate('/exams', { state: { level: cert.level } })}
                       >
                         {ctaLabel}
+                      </Button>
+                      {/* Free practice at any level, locked or not: the demo is
+                          how a candidate finds out what they are working towards. */}
+                      <Button
+                        variant="text"
+                        size="small"
+                        fullWidth
+                        startIcon={<PlayCircleIcon />}
+                        onClick={() => navigate('/demo-exam')}
+                      >
+                        Try free demo
                       </Button>
                       {/* Available even when the level is locked — knowing what
                           is ahead is part of planning the journey. */}

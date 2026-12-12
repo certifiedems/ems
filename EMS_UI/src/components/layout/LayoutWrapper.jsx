@@ -24,12 +24,14 @@ import TuneIcon from '@mui/icons-material/TuneRounded'
 import EventNoteIcon from '@mui/icons-material/EventNoteRounded'
 import DateRangeIcon from '@mui/icons-material/DateRangeRounded'
 import ReplayIcon from '@mui/icons-material/ReplayRounded'
+import SellIcon from '@mui/icons-material/SellRounded'
 import TrackChangesIcon from '@mui/icons-material/TrackChangesRounded'
 import TableChartIcon from '@mui/icons-material/TableChartRounded'
 import PaidIcon from '@mui/icons-material/PaidRounded'
 import HistoryRounded from '@mui/icons-material/HistoryRounded'
 import MailOutlineIcon from '@mui/icons-material/MailOutlineRounded'
 import FormatQuoteIcon from '@mui/icons-material/FormatQuoteRounded'
+import PlayCircleIcon from '@mui/icons-material/PlayCircleOutlineRounded'
 import { logout } from '../../store/slices/authSlice'
 import { authAPI } from '../../api/authAPI'
 import { useIdleTimeout, clearIdleStamp } from '../../hooks/useIdleTimeout'
@@ -59,6 +61,7 @@ const LayoutWrapper = ({ children }) => {
     { label: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
     { label: 'Certifications', icon: <SchoolIcon />, path: '/certifications' },
     { label: 'Exams', icon: <AssignmentIcon />, path: '/exams' },
+    { label: 'Demo Exam', icon: <PlayCircleIcon />, path: '/demo-exam' },
     { label: 'Certificates', icon: <CardGiftcardIcon />, path: '/certificates' },
     { label: 'Exam Reports', icon: <TableChartIcon />, path: '/exam-reports' },
     // { label: 'Reports', icon: <AnalyticsIcon />, path: '/reports' }
@@ -73,6 +76,8 @@ const LayoutWrapper = ({ children }) => {
     { label: 'Booking Windows', icon: <DateRangeIcon />, path: '/admin/booking-windows' },
     // Also about sitting an exam: how many times one payment lets a candidate try.
     { label: 'Exam Attempts', icon: <ReplayIcon />, path: '/admin/exam-attempts' },
+    // What a payment costs, beside what it buys.
+    { label: 'Exam Fees', icon: <SellIcon />, path: '/admin/exam-fees' },
     // The sittings themselves: who is booked when, who is sitting now, and how
     // each attempt went, question by question.
     { label: 'Exam Tracker', icon: <TrackChangesIcon />, path: '/admin/exam-tracker' },

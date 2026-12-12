@@ -57,7 +57,6 @@ import com.ems.enums.CertificationStatus;
 import com.ems.enums.ExamStatus;
 import com.ems.enums.PaymentStatus;
 import com.ems.enums.QuestionSeverity;
-import com.ems.enums.QuestionType;
 import com.ems.exception.BusinessException;
 import com.ems.exception.ResourceNotFoundException;
 import com.ems.repository.CertificationApplicationRepository;
@@ -77,6 +76,7 @@ import com.ems.util.ExamAttemptAllowance;
 import com.ems.util.ExamQuestionBlueprint;
 import com.ems.util.ExamSlot;
 import com.ems.util.ExamStartWindow;
+import com.ems.util.QuestionPayloads;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -1004,31 +1004,7 @@ public class ExamWorkflowServiceImpl implements ExamWorkflowService {
 	}
 
 	private ExamQuestionPayloadResponse toQuestionPayload(Question question) {
-		return new ExamQuestionPayloadResponse(
-				question.getId(),
-				question.getQuestionCode(),
-				question.getQuestionText(),
-				parseQuestionType(question.getQuestionType()),
-				question.getSeverity(),
-				readStringList(question.getOptionsJson()));
-	}
-
-	private QuestionType parseQuestionType(String questionType) {
-		return switch (questionType) {
-			case "Single Choice", "SINGLE_CHOICE" -> QuestionType.SINGLE_CHOICE;
-			case "Multiple Choice", "MULTIPLE_CHOICE" -> QuestionType.MULTIPLE_CHOICE;
-			default -> throw new BusinessException("Unsupported question type: " + questionType,
-					HttpStatus.INTERNAL_SERVER_ERROR);
-		};
-	}
-
-	private List<String> readStringList(String rawJson) {
-		try {
-			return objectMapper.readValue(rawJson, new TypeReference<List<String>>() {
-			});
-		} catch (JsonProcessingException ex) {
-			throw new BusinessException("Failed to load question payload", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
+		return QuestionPayloads.toPayload(question, objectMapper);
 	}
 
 	private List<Long> readLongList(String rawJson) {
@@ -1118,7 +1094,7 @@ public class ExamWorkflowServiceImpl implements ExamWorkflowService {
 			return new ArrayList<>();
 		}
 		List<Question> pool = new ArrayList<>(
-				questionRepository.findByCertificationLevelAndSeverityInAndActiveTrue(level, List.of(severity)));
+				questionRepository.findByCertificationLevelAndSeverityInAndActiveTrueAndDemoFalse(level, List.of(severity)));
 		if (pool.size() < count) {
 			throw new BusinessException(
 					String.format("Not enough %s severity questions for level %s: required %d, found %d",

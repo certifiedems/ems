@@ -119,11 +119,11 @@ class ExamAttemptPolicyServiceImplTest {
 		Exam exam = Exam.builder().id(20L).examCode("EX-L1").certificationLevel(CertificationLevel.L1).build();
 		when(certificationAttemptPolicyRepository.findAll()).thenReturn(List.of());
 		when(examRepository.search(null, null, CertificationLevel.L1, null, true)).thenReturn(List.of(exam));
-		when(questionRepository.countByCertificationLevelAndSeverityAndActiveTrue(
+		when(questionRepository.countByCertificationLevelAndSeverityAndActiveTrueAndDemoFalse(
 				CertificationLevel.L1, QuestionSeverity.LOW)).thenReturn(20L);
-		when(questionRepository.countByCertificationLevelAndSeverityAndActiveTrue(
+		when(questionRepository.countByCertificationLevelAndSeverityAndActiveTrueAndDemoFalse(
 				CertificationLevel.L1, QuestionSeverity.MEDIUM)).thenReturn(30L);
-		when(questionRepository.countByCertificationLevelAndSeverityAndActiveTrue(
+		when(questionRepository.countByCertificationLevelAndSeverityAndActiveTrueAndDemoFalse(
 				CertificationLevel.L1, QuestionSeverity.HIGH)).thenReturn(25L);
 
 		List<ExamAttemptPolicyResponse> policies = service.listPolicies();

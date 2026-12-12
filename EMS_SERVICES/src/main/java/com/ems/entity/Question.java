@@ -66,4 +66,14 @@ public class Question extends BaseAuditEntity {
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    /**
+     * True for a question in the free demo pool. A demo question is never put
+     * on a real paper and a real question is never put on a demo: the demo can
+     * be sat as often as anyone likes, so sharing a pool would leak the real
+     * exam's questions.
+     */
+    @Builder.Default
+    @Column(name = "is_demo", nullable = false)
+    private boolean demo = false;
 }

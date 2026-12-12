@@ -152,8 +152,8 @@ public class AdminPortalServiceImpl implements AdminPortalService {
 
 	@Override
 	public List<QuestionResponse> searchQuestions(String questionCode, CertificationLevel level,
-			QuestionSeverity severity, Boolean active, String searchText) {
-		return questionService.search(questionCode, level, severity, active, searchText);
+			QuestionSeverity severity, Boolean active, Boolean demo, String searchText) {
+		return questionService.search(questionCode, level, severity, active, demo, searchText);
 	}
 
 	@Override

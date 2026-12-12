@@ -78,9 +78,10 @@ public class QuestionController {
             @RequestParam(required = false) CertificationLevel certificationLevel,
             @RequestParam(required = false) QuestionSeverity severity,
             @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) Boolean demo,
             @RequestParam(required = false) String search) {
         return ok("Questions fetched successfully",
-                questionService.search(questionCode, certificationLevel, severity, active, search));
+                questionService.search(questionCode, certificationLevel, severity, active, demo, search));
     }
 
     @PostMapping("/bulk-upload")

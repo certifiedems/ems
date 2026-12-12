@@ -23,6 +23,8 @@ import ExamSchedulePage from './pages/exam/ExamSchedulePage'
 import ExamPage from './pages/exam/ExamPage'
 import PaymentPage from './pages/exam/PaymentPage'
 import ResultPage from './pages/exam/ResultPage'
+import DemoExamLandingPage from './pages/exam/DemoExamLandingPage'
+import DemoExamResultPage from './pages/exam/DemoExamResultPage'
 
 // Certificate pages
 import CertificatePage from './pages/certificate/CertificatePage'
@@ -40,6 +42,7 @@ import AdminViolationsPage from './pages/admin/AdminViolationsPage'
 import AdminProctoringRulesPage from './pages/admin/AdminProctoringRulesPage'
 import AdminTestimonialsPage from './pages/admin/AdminTestimonialsPage'
 import AdminExamAttemptsPage from './pages/admin/AdminExamAttemptsPage'
+import AdminExamFeesPage from './pages/admin/AdminExamFeesPage'
 import AdminExamTrackerPage from './pages/admin/AdminExamTrackerPage'
 import AdminExamTrackerDetailPage from './pages/admin/AdminExamTrackerDetailPage'
 import AdminAuditLogPage from './pages/admin/AdminAuditLogPage'
@@ -107,6 +110,11 @@ function App() {
               path="/exam/:applicationId"
               element={isAuthenticated ? <ExamPage /> : <Navigate to="/" replace />}
             />
+            {/* Free demo on the same exam screen, also outside the layout. */}
+            <Route
+              path="/demo-exam/:level"
+              element={isAuthenticated ? <ExamPage mode="demo" /> : <Navigate to="/" replace />}
+            />
 
             {/* Protected User Routes */}
             <Route
@@ -134,6 +142,7 @@ function App() {
                   <Route path="admin/proctoring-rules" element={<AdminProctoringRulesPage />} />
                   <Route path="admin/testimonials" element={<AdminTestimonialsPage />} />
                   <Route path="admin/exam-attempts" element={<AdminExamAttemptsPage />} />
+                  <Route path="admin/exam-fees" element={<AdminExamFeesPage />} />
                   <Route path="admin/exam-tracker" element={<AdminExamTrackerPage />} />
                   <Route path="admin/exam-tracker/:applicationId" element={<AdminExamTrackerDetailPage />} />
                   <Route path="admin/audit-log" element={<AdminAuditLogPage />} />
@@ -151,6 +160,8 @@ function App() {
                   <Route path="exam/schedule/:applicationId" element={<ExamSchedulePage />} />
                   <Route path="exam/payment/:applicationId" element={<PaymentPage />} />
                   <Route path="exam/result/:sessionId" element={<ResultPage />} />
+                  <Route path="demo-exam" element={<DemoExamLandingPage />} />
+                  <Route path="demo-exam/result/:sessionToken" element={<DemoExamResultPage />} />
                   <Route path="certificates" element={<CertificatePage />} />
                   <Route path="exam-reports" element={<UserExamReportPageEnhanced />} />
                   <Route path="reports" element={<UserReportPage />} />

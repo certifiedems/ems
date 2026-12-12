@@ -133,7 +133,7 @@ public class ExamAttemptPolicyServiceImpl implements ExamAttemptPolicyService {
 
 		Map<QuestionSeverity, Long> pool = new EnumMap<>(QuestionSeverity.class);
 		for (QuestionSeverity severity : QuestionSeverity.values()) {
-			pool.put(severity, questionRepository.countByCertificationLevelAndSeverityAndActiveTrue(level, severity));
+			pool.put(severity, questionRepository.countByCertificationLevelAndSeverityAndActiveTrueAndDemoFalse(level, severity));
 		}
 
 		long fewest = Long.MAX_VALUE;

@@ -124,6 +124,15 @@ app:
       max-size-bytes: ${PROFILE_PHOTO_MAX_SIZE_BYTES:5242880}
       max-width: ${PROFILE_PHOTO_MAX_WIDTH:4096}
       max-height: ${PROFILE_PHOTO_MAX_HEIGHT:4096}
+  # Free demo exam, sat from the demo question pool (questions.is_demo). Never
+  # touches applications, payments, results or certificates.
+  demo-exam:
+    enabled: ${DEMO_EXAM_ENABLED:true}
+    question-count: ${DEMO_EXAM_QUESTION_COUNT:10}
+    duration-minutes: ${DEMO_EXAM_DURATION_MINUTES:15}
+    passing-percentage: ${DEMO_EXAM_PASSING_PERCENTAGE:60}
+    daily-limit-per-level: ${DEMO_EXAM_DAILY_LIMIT_PER_LEVEL:5}
+    submit-grace-seconds: ${DEMO_EXAM_SUBMIT_GRACE_SECONDS:30}
   payment:
     razorpay:
       # Off by default so a checkout without credentials keeps the simulated

@@ -1,5 +1,5 @@
 // ems_frontend/src/pages/exam/ExamPage.jsx
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import {
@@ -11,9 +11,10 @@ import {
 import Webcam from 'react-webcam'
 import { startExamStart, startExamSuccess, startExamFailure, loadSessionQuestion, endExamSession } from '../../store/slices/examSlice'
 import {
-  initializeProctoring, markStrikeLimitReached, recordViolation, setStrikeLimit, syncViolationCount
+  clearViolations, initializeProctoring, markStrikeLimitReached, recordViolation, setStrikeLimit, syncViolationCount
 } from '../../store/slices/proctoringSlice'
 import { examAPI } from '../../api/examAPI'
+import { demoExamAPI } from '../../api/demoExamAPI'
 import { userAPI } from '../../api/userAPI'
 import { proctoringAPI } from '../../api/proctoringAPI'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
@@ -240,10 +241,55 @@ const SETUP_STEP_TONE = {
  */
 const isRetryableFailure = (err) => !err?.response || err.response.status >= 500
 
-const ExamPage = () => {
-  const { applicationId } = useParams()
+/**
+ * The exam screen.
+ *
+ * `mode="demo"` runs the free demo exam on the same screen: the same timer,
+ * navigation, autosave and proctoring checks, but every detection is a practice
+ * warning only — nothing is reported to the server and the attempt is never
+ * terminated. The backend calls differ, so they go through `sessionApi`.
+ */
+const ExamPage = ({ mode = 'real' }) => {
+  const { applicationId, level: demoLevel } = useParams()
+  const isDemo = mode === 'demo'
   const navigate = useNavigate()
   const dispatch = useDispatch()
+
+  /** The backend calls this screen makes, for a real exam or a demo. */
+  const sessionApi = useMemo(() => (isDemo
+    ? {
+        getPolicy: () => demoExamAPI.getPolicy(),
+        start: () => demoExamAPI.start(demoLevel),
+        getQuestion: demoExamAPI.getSessionQuestion,
+        saveProgress: demoExamAPI.saveProgress,
+        hasSubmitTarget: (session) => Boolean(session?.sessionToken),
+        submit: (session, payload) => demoExamAPI.submit(session.sessionToken, payload),
+        resultPath: (session) => `/demo-exam/result/${session.sessionToken}`
+      }
+    : {
+        getPolicy: () => proctoringAPI.getPolicyForApplication(applicationId),
+        start: () => examAPI.startExam(applicationId),
+        getQuestion: examAPI.getSessionQuestion,
+        saveProgress: examAPI.saveExamProgress,
+        hasSubmitTarget: (session) => Boolean(session?.examSessionId),
+        submit: (session, payload) => examAPI.submitExam(session.examSessionId, payload),
+        resultPath: (session) => `/exam/result/${session.examSessionId}`
+      }), [isDemo, demoLevel, applicationId])
+
+  /*
+   * A demo neither inherits practice warnings left in the store nor leaves its
+   * own behind for a real exam opened later in the same tab.
+   */
+  useEffect(() => {
+    if (!isDemo) {
+      return undefined
+    }
+    dispatch(clearViolations())
+    return () => {
+      dispatch(clearViolations())
+      dispatch(endExamSession())
+    }
+  }, [isDemo, dispatch])
 
   /*
    * Holds the shared idle clock open for as long as the exam is on screen.
@@ -436,6 +482,10 @@ const ExamPage = () => {
    * button, and nothing about launching the exam depends on it.
    */
   useEffect(() => {
+    if (isDemo) {
+      setApplicationLevel(demoLevel || '')
+      return undefined
+    }
     let mounted = true
     ;(async () => {
       try {
@@ -461,7 +511,7 @@ const ExamPage = () => {
       }
     })()
     return () => { mounted = false }
-  }, [applicationId])
+  }, [applicationId, isDemo, demoLevel])
 
   /**
    * Fetches the proctoring rules for this application and adopts them.
@@ -473,7 +523,7 @@ const ExamPage = () => {
    */
   const loadProctoringPolicy = useCallback(async () => {
     try {
-      const res = await proctoringAPI.getPolicyForApplication(applicationId)
+      const res = await sessionApi.getPolicy()
       const policy = res.data.data
       if (policy) {
         proctoringPolicyRef.current = policy
@@ -485,7 +535,7 @@ const ExamPage = () => {
       // by the attempt's own rules regardless of what this page believes.
       console.error('Failed to load proctoring rules', err)
     }
-  }, [applicationId, dispatch])
+  }, [sessionApi, dispatch])
 
   /*
    * Loaded before Start can be pressed, because the start sequence depends on
@@ -722,7 +772,7 @@ const ExamPage = () => {
         trackViolation: false,
         autoRetry: false
       })
-      if (!preflightScreenShare.ok) {
+      if (!preflightScreenShare.ok && !isDemo) {
         dispatch(startExamFailure(preflightScreenShare.message))
         return
       }
@@ -743,7 +793,7 @@ const ExamPage = () => {
     try {
       examEndingRef.current = false
       fullscreenEnforcementReadyRef.current = false
-      const response = await examAPI.startExam(applicationId)
+      const response = await sessionApi.start()
       const examData = response.data.data
 
       // Request screen share FIRST before fullscreen
@@ -752,7 +802,7 @@ const ExamPage = () => {
           trackViolation: false,
           autoRetry: false
         })
-        if (!screenShareResult.ok) {
+        if (!screenShareResult.ok && !isDemo) {
           throw new Error(screenShareResult.message || 'Screen sharing permission is required to start the exam.')
         }
       }
@@ -881,7 +931,7 @@ const ExamPage = () => {
       return
     }
     try {
-      const response = await examAPI.getSessionQuestion(examData.sessionToken, target)
+      const response = await sessionApi.getQuestion(examData.sessionToken, target)
       dispatch(loadSessionQuestion({ number: target, question: response.data.data.question }))
       setCurrentQuestionNumber(target)
     } catch (err) {
@@ -985,9 +1035,12 @@ const ExamPage = () => {
   }
 
   const getPostExamRedirectPath = useCallback(() => {
+    if (isDemo) {
+      return '/demo-exam'
+    }
     const isAdmin = user?.role === 'ADMIN' || user?.roles?.includes('ADMIN')
     return isAdmin ? '/admin/dashboard' : '/dashboard'
-  }, [user])
+  }, [user, isDemo])
 
   const mapViolationTypeForApi = useCallback((type) => {
     switch (type) {
@@ -1605,7 +1658,8 @@ const ExamPage = () => {
     enabled: examInProgress && !examSubmitted,
     answers,
     markedForReview,
-    currentQuestionNumber
+    currentQuestionNumber,
+    saveProgress: sessionApi.saveProgress
   })
 
   /*
@@ -1746,7 +1800,7 @@ const ExamPage = () => {
 
   // Auto-terminate the exam when the candidate reaches the attempt's strike limit.
   useEffect(() => {
-    if (violationCount >= strikeLimit && examInProgress && !autoTerminateRef.current) {
+    if (!isDemo && violationCount >= strikeLimit && examInProgress && !autoTerminateRef.current) {
       autoTerminateRef.current = true
       setShowTerminateDialog(false)
       setShowViolationAlert(false)
@@ -2018,7 +2072,7 @@ const ExamPage = () => {
       return
     }
     try {
-      const response = await examAPI.getSessionQuestion(
+      const response = await sessionApi.getQuestion(
         currentSession.sessionToken,
         questionNumber
       )
@@ -2030,7 +2084,7 @@ const ExamPage = () => {
     } catch (err) {
       console.error('Failed to load question:', err)
     }
-  }, [currentSession, sessionQuestions, dispatch])
+  }, [currentSession, sessionQuestions, dispatch, sessionApi])
 
   /*
    * Functional updates, not spreads of the captured `answers`. Two changes
@@ -2086,7 +2140,7 @@ const ExamPage = () => {
       return
     }
 
-    if (!currentSession?.examSessionId) {
+    if (!sessionApi.hasSubmitTarget(currentSession)) {
       setSubmitError('Unable to submit exam: session information is missing. Please refresh and try again.')
       return
     }
@@ -2138,12 +2192,12 @@ const ExamPage = () => {
     for (let attempt = 1; attempt <= SUBMIT_MAX_ATTEMPTS; attempt += 1) {
       setSubmitAttempt(attempt)
       try {
-        await examAPI.submitExam(currentSession.examSessionId, payload)
+        await sessionApi.submit(currentSession, payload)
         clearLocalDraft(currentSession.sessionToken)
         setShowTerminateDialog(false)
         setIsSubmittingExam(false)
         dispatch(endExamSession())
-        navigate(`/exam/result/${currentSession.examSessionId}`)
+        navigate(sessionApi.resultPath(currentSession))
         return
       } catch (err) {
         lastError = err
@@ -2462,10 +2516,12 @@ const ExamPage = () => {
     ]
 
     const sessionFacts = [
-      {
-        label: 'Application',
-        value: `#${applicationId}${applicationLevel ? ` · ${applicationLevel}` : ''}`
-      },
+      isDemo
+        ? { label: 'Mode', value: `Free demo${demoLevel ? ` · ${demoLevel}` : ''}` }
+        : {
+            label: 'Application',
+            value: `#${applicationId}${applicationLevel ? ` · ${applicationLevel}` : ''}`
+          },
       {
         label: 'Engine',
         value: aiCapabilities?.backend
@@ -3101,7 +3157,7 @@ const ExamPage = () => {
       <ProctorSecurityOverlay
         visible={examInProgress && !examSubmitted}
         studentId={user?.userId}
-        sessionId={currentSession?.examSessionId}
+        sessionId={isDemo ? 'DEMO' : currentSession?.examSessionId}
       />
 
       {/*
@@ -3484,7 +3540,7 @@ const ExamPage = () => {
                   border: `1px solid ${violationCount > 0 ? 'rgba(224,101,101,.34)' : tokens.line}`,
                 }}
               >
-                Violations: {violationCount}/{strikeLimit}
+                {isDemo ? 'Practice warnings' : 'Violations'}: {violationCount}/{strikeLimit}
               </Box>
             </Box>
 
@@ -3770,7 +3826,7 @@ const ExamPage = () => {
                 <Alert severity={violationCount >= strikeLimit ? 'error' : 'warning'} sx={{ mb: 1.1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Typography variant="body2">
-                      Violations: {violationCount}/{strikeLimit}{' '}
+                      {isDemo ? 'Practice warnings' : 'Violations'}: {violationCount}/{strikeLimit}{' '}
                       {strikesLeft > 1 && `(${strikesLeft - 1} more warning${strikesLeft === 2 ? '' : 's'})`}
                       {strikesLeft === 1 && '(Final warning)'}
                     </Typography>
@@ -3814,7 +3870,7 @@ const ExamPage = () => {
       {/* Violation Alert Dialog */}
       <Dialog open={showViolationAlert} onClose={() => setShowViolationAlert(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ bgcolor: 'rgba(240,180,64,.14)', color: tokens.warn, fontWeight: 700 }}>
-          Proctoring Violation Detected
+          {isDemo ? 'Practice warning' : 'Proctoring Violation Detected'}
         </DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           {lastViolation && (() => {
@@ -3840,12 +3896,20 @@ const ExamPage = () => {
                     {violationInfo.action}
                   </Typography>
                 </Box>
-                {violationCount > 0 && strikesLeft > 1 && (
+                {isDemo && (
+                  <Alert severity="info" sx={{ mb: 1 }}>
+                    <strong>Demo mode:</strong> nothing is recorded and your demo will not end.
+                    {violationCount >= strikeLimit
+                      ? ` In the real exam, ${strikeLimit} violations end the attempt — this one would have ended here.`
+                      : ` In the real exam this counts as a strike, and ${strikeLimit} strikes end the attempt.`}
+                  </Alert>
+                )}
+                {!isDemo && violationCount > 0 && strikesLeft > 1 && (
                   <Alert severity="warning" sx={{ mb: 1 }}>
                     <strong>Warning:</strong> You have {strikesLeft} more violation(s) before your exam is automatically submitted.
                   </Alert>
                 )}
-                {violationCount > 0 && strikesLeft === 1 && (
+                {!isDemo && violationCount > 0 && strikesLeft === 1 && (
                   <Alert severity="error" sx={{ mb: 1 }}>
                     <strong>⚠ FINAL WARNING:</strong> One more violation will immediately auto-submit your exam. Please be more careful.
                   </Alert>
