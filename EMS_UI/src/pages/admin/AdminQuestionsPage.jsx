@@ -21,7 +21,9 @@ const TYPES = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE']
 const SEVERITIES = ['LOW', 'MEDIUM', 'HIGH']
 
 // Same columns the bulk upload reads, so an export can be edited and uploaded back.
-const QUESTION_FILE_COLUMNS = ['quesID', 'question', 'option1', 'option2', 'option3', 'option4', 'answer', 'severity', 'category', 'marks', 'Level']
+// `demo` is yes/no: yes puts the question in the free demo pool, which real exams never draw from.
+const QUESTION_FILE_COLUMNS = ['quesID', 'question', 'option1', 'option2', 'option3', 'option4', 'answer', 'severity', 'category', 'marks', 'Level', 'demo']
+const POOLS = ['REAL', 'DEMO']
 
 const emptyForm = {
   questionCode: '',
@@ -32,17 +34,19 @@ const emptyForm = {
   severity: 'MEDIUM',
   marks: 1,
   options: ['', '', '', ''],
-  correct: [false, false, false, false]
+  correct: [false, false, false, false],
+  demo: false
 }
 
-const emptyFilters = { search: '', level: '', category: '', severity: '', type: '' }
+const emptyFilters = { search: '', level: '', category: '', severity: '', type: '', pool: '' }
 
 // Each dropdown filter: the filters key it sets and the question field it compares.
 const FILTERS = [
   { key: 'level', field: 'certificationLevel', label: 'Level', options: LEVELS },
   { key: 'category', field: 'questionCategory', label: 'Category', options: CATEGORIES },
   { key: 'severity', field: 'severity', label: 'Severity', options: SEVERITIES },
-  { key: 'type', field: 'questionType', label: 'Type', options: TYPES }
+  { key: 'type', field: 'questionType', label: 'Type', options: TYPES },
+  { key: 'pool', field: 'pool', label: 'Pool', options: POOLS }
 ]
 
 const AdminQuestionsPage = () => {
@@ -65,7 +69,8 @@ const AdminQuestionsPage = () => {
     setLoading(true)
     try {
       const res = await adminAPI.getAdminQuestions()
-      setQuestions(res.data.data || [])
+      // `pool` is derived so the Pool filter compares like every other dropdown.
+      setQuestions((res.data.data || []).map((q) => ({ ...q, pool: q.demo ? 'DEMO' : 'REAL' })))
     } catch (err) {
       setFeedback({ severity: 'error', msg: err.response?.data?.message || 'Failed to load questions' })
     } finally {
@@ -143,7 +148,8 @@ const AdminQuestionsPage = () => {
         correctOptions,
         severity: form.severity,
         marks: Number(form.marks),
-        active: true
+        active: true,
+        demo: form.demo
       })
       setFeedback({ severity: 'success', msg: 'Question created' })
       setOpen(false)
@@ -225,7 +231,8 @@ const AdminQuestionsPage = () => {
         q.severity,
         q.questionCategory,
         q.marks,
-        q.certificationLevel
+        q.certificationLevel,
+        q.demo ? 'yes' : 'no'
       ].map(csvEscape).join(','))
     })
 
@@ -339,7 +346,12 @@ const AdminQuestionsPage = () => {
                     onChange={(e) => toggleSelectOne(q.id, e.target.checked)}
                   />
                 </TableCell>
-                <TableCell>{q.questionCode}</TableCell>
+                <TableCell>
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <span>{q.questionCode}</span>
+                    {q.demo && <Chip size="small" color="info" label="DEMO" />}
+                  </Stack>
+                </TableCell>
                 <TableCell sx={{ maxWidth: 340, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {q.questionText}
                 </TableCell>
@@ -390,7 +402,7 @@ const AdminQuestionsPage = () => {
     <Box>
       <PageHeader
         title="Question Management"
-        subtitle="Create, import and manage exam questions"
+        subtitle="Create, import and manage exam questions. Questions marked demo are used only by the free demo exam."
         action={
           <Stack direction="row" spacing={1}>
             {selectedIds.length > 0 && (
@@ -482,6 +494,12 @@ const AdminQuestionsPage = () => {
             ))}
             <Grid item xs={12} sm={4}>
               <TextField fullWidth type="number" label="Marks" value={form.marks} onChange={(e) => setField('marks', e.target.value)} />
+            </Grid>
+            <Grid item xs={12} sm={8}>
+              <FormControlLabel
+                control={<Checkbox checked={form.demo} onChange={(e) => setField('demo', e.target.checked)} />}
+                label="Demo question (free demo exam only — never used in real exams)"
+              />
             </Grid>
           </Grid>
         </DialogContent>

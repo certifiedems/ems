@@ -107,9 +107,10 @@ public class AdminPortalController {
             @RequestParam(required = false) CertificationLevel level,
             @RequestParam(required = false) QuestionSeverity severity,
             @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) Boolean demo,
             @RequestParam(required = false) String search) {
         return ok("Questions fetched successfully",
-                adminPortalService.searchQuestions(questionCode, level, severity, active, search));
+                adminPortalService.searchQuestions(questionCode, level, severity, active, demo, search));
     }
 
     // — Payments

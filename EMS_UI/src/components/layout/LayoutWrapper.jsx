@@ -31,6 +31,7 @@ import PaidIcon from '@mui/icons-material/PaidRounded'
 import HistoryRounded from '@mui/icons-material/HistoryRounded'
 import MailOutlineIcon from '@mui/icons-material/MailOutlineRounded'
 import FormatQuoteIcon from '@mui/icons-material/FormatQuoteRounded'
+import PlayCircleIcon from '@mui/icons-material/PlayCircleOutlineRounded'
 import { logout } from '../../store/slices/authSlice'
 import { authAPI } from '../../api/authAPI'
 import { useIdleTimeout, clearIdleStamp } from '../../hooks/useIdleTimeout'
@@ -60,6 +61,7 @@ const LayoutWrapper = ({ children }) => {
     { label: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
     { label: 'Certifications', icon: <SchoolIcon />, path: '/certifications' },
     { label: 'Exams', icon: <AssignmentIcon />, path: '/exams' },
+    { label: 'Demo Exam', icon: <PlayCircleIcon />, path: '/demo-exam' },
     { label: 'Certificates', icon: <CardGiftcardIcon />, path: '/certificates' },
     { label: 'Exam Reports', icon: <TableChartIcon />, path: '/exam-reports' },
     // { label: 'Reports', icon: <AnalyticsIcon />, path: '/reports' }

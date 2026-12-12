@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux'
 import {
   Box, Typography, Button, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TableSortLabel, InputAdornment, OutlinedInput,
-  ToggleButton, ToggleButtonGroup, Select, MenuItem, Skeleton, Tooltip, IconButton
+  ToggleButton, ToggleButtonGroup, Select, MenuItem, Skeleton, Tooltip, IconButton, Alert
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import SearchIcon from '@mui/icons-material/SearchRounded'
@@ -242,6 +242,20 @@ const DashboardPage = () => {
       />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
+
+      {/* New candidates: the free demo is the low-risk first step. */}
+      {data && examStatuses.length === 0 && (
+        <Alert
+          severity="info"
+          action={
+            <Button color="inherit" size="small" onClick={() => navigate('/demo-exam')}>
+              Try demo
+            </Button>
+          }
+        >
+          New here? Take a free demo exam to try the exam screen and check your camera and microphone before you book.
+        </Alert>
+      )}
 
       {/* ==================== OVERVIEW ==================== */}
       <Box

@@ -33,7 +33,7 @@ public interface AdminPortalService {
     AdminUserResponse setUserLocked(Long userId, boolean locked);
 
     List<QuestionResponse> searchQuestions(String questionCode, CertificationLevel level,
-            QuestionSeverity severity, Boolean active, String searchText);
+            QuestionSeverity severity, Boolean active, Boolean demo, String searchText);
 
     List<AdminPaymentResponse> searchPayments(AdminPaymentFilter filter);
 

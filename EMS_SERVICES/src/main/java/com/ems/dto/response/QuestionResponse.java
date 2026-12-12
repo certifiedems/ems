@@ -21,6 +21,7 @@ public record QuestionResponse(
         QuestionSeverity severity,
         BigDecimal marks,
         boolean active,
+        boolean demo,
         Instant createdAt,
         Instant updatedAt) {
 }

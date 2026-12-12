@@ -53,7 +53,8 @@ public final class QuestionBulkFileReader {
         SEVERITY("severity", true, "severity"),
         CATEGORY("category", false, "category", "questioncategory"),
         MARKS("marks", false, "marks", "mark"),
-        LEVEL("Level", false, "level", "certificationlevel");
+        LEVEL("Level", false, "level", "certificationlevel"),
+        DEMO("demo", false, "demo", "isdemo", "demoquestion");
 
         private final String headerName;
         private final boolean required;

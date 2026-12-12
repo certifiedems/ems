@@ -489,7 +489,7 @@ class ExamWorkflowServiceImplTest {
 
 		assertThat(response.questionIds()).hasSize(10);
 		assertThat(response.questionIds()).noneMatch(id -> id < 100);
-		verify(questionRepository, never()).findByCertificationLevelAndSeverityInAndActiveTrue(
+		verify(questionRepository, never()).findByCertificationLevelAndSeverityInAndActiveTrueAndDemoFalse(
 				CertificationLevel.L1, List.of(QuestionSeverity.LOW));
 	}
 
@@ -973,7 +973,7 @@ class ExamWorkflowServiceImplTest {
 						.optionsJson("[\"a\",\"b\"]")
 						.build());
 			}
-			when(questionRepository.findByCertificationLevelAndSeverityInAndActiveTrue(
+			when(questionRepository.findByCertificationLevelAndSeverityInAndActiveTrueAndDemoFalse(
 					CertificationLevel.L1, List.of(severity))).thenReturn(pool);
 		}
 	}

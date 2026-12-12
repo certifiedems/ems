@@ -40,7 +40,8 @@ import com.ems.security.RestAuthenticationEntryPoint;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties({ JwtProperties.class, RazorpayProperties.class, MaintenanceProperties.class })
+@EnableConfigurationProperties({ JwtProperties.class, RazorpayProperties.class, MaintenanceProperties.class,
+        DemoExamProperties.class })
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

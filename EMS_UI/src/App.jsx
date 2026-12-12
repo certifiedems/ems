@@ -23,6 +23,8 @@ import ExamSchedulePage from './pages/exam/ExamSchedulePage'
 import ExamPage from './pages/exam/ExamPage'
 import PaymentPage from './pages/exam/PaymentPage'
 import ResultPage from './pages/exam/ResultPage'
+import DemoExamLandingPage from './pages/exam/DemoExamLandingPage'
+import DemoExamResultPage from './pages/exam/DemoExamResultPage'
 
 // Certificate pages
 import CertificatePage from './pages/certificate/CertificatePage'
@@ -108,6 +110,11 @@ function App() {
               path="/exam/:applicationId"
               element={isAuthenticated ? <ExamPage /> : <Navigate to="/" replace />}
             />
+            {/* Free demo on the same exam screen, also outside the layout. */}
+            <Route
+              path="/demo-exam/:level"
+              element={isAuthenticated ? <ExamPage mode="demo" /> : <Navigate to="/" replace />}
+            />
 
             {/* Protected User Routes */}
             <Route
@@ -153,6 +160,8 @@ function App() {
                   <Route path="exam/schedule/:applicationId" element={<ExamSchedulePage />} />
                   <Route path="exam/payment/:applicationId" element={<PaymentPage />} />
                   <Route path="exam/result/:sessionId" element={<ResultPage />} />
+                  <Route path="demo-exam" element={<DemoExamLandingPage />} />
+                  <Route path="demo-exam/result/:sessionToken" element={<DemoExamResultPage />} />
                   <Route path="certificates" element={<CertificatePage />} />
                   <Route path="exam-reports" element={<UserExamReportPageEnhanced />} />
                   <Route path="reports" element={<UserReportPage />} />
